@@ -30,6 +30,7 @@ class Settings(BaseSettings):
 
     # Generative AI
     google_api_key: SecretStr = SecretStr("")
+    gemini_model: str = "gemini-2.5-flash"
 
     # Dataset configuration
     max_upload_size_mb: int = Field(default=25, gt=0)

@@ -59,3 +59,6 @@ Thumbs.db
 # Test coverage
 .coverage
 htmlcov/
+# Local source archives
+/DataPilotAI-source.zip
+/DataPilotAI-complete.zip
