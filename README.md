@@ -3,20 +3,20 @@
 <p align="center">
   <a href="https://datapilot-ai-e0k8.onrender.com/"><img src="https://img.shields.io/badge/Live_Demo-4F46E5?style=flat-square&logo=render&logoColor=white" alt="Live demo"/></a>
   <a href="https://github.com/shayantanghosh-dev/DataPilotAI/actions/workflows/ci.yml"><img src="https://github.com/shayantanghosh-dev/DataPilotAI/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"/></a>
-  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python"/>
-  <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI"/>
-  <img src="https://img.shields.io/badge/Gemini-4285F4?style=flat-square&logo=googlegemini&logoColor=white" alt="Gemini"/>
-  <img src="https://img.shields.io/badge/DuckDB-FFF000?style=flat-square&logo=duckdb&logoColor=black" alt="DuckDB"/>
-  <img src="https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React"/>
+  <a href="https://docs.python.org/3/"><img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python"/></a>
+  <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI"/></a>
+  <a href="https://ai.google.dev/gemini-api/docs"><img src="https://img.shields.io/badge/Gemini-4285F4?style=flat-square&logo=googlegemini&logoColor=white" alt="Gemini"/></a>
+  <a href="https://duckdb.org/docs/"><img src="https://img.shields.io/badge/DuckDB-FFF000?style=flat-square&logo=duckdb&logoColor=black" alt="DuckDB"/></a>
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React"/></a>
 </p>
 
-![DataPilot's live overview with synthetic sales data, record counts and completeness charts](docs/screenshots/overview.jpg)
+[![DataPilot's live overview with synthetic sales data, record counts and completeness charts](docs/screenshots/overview.jpg)](docs/screenshots/overview.jpg)
 
 ## Overview
 
 Business analysts often spend more time cleaning spreadsheets and writing repetitive SQL than interpreting results. DataPilot AI combines ingestion, data profiling, conversational analysis and reporting in one browser workspace. Its key engineering decision is to separate the language model from execution: Gemini proposes a query, an independent validator constrains it, DuckDB executes it, and the assistant explains the resulting rows rather than inventing metrics.
 
-**[Open the hosted demo](https://datapilot-ai-e0k8.onrender.com/)** · [Architecture](#architecture) · [Local setup](#local-development) · [API](#api-reference) · [Testing](#verification)
+**[Open the hosted demo](https://datapilot-ai-e0k8.onrender.com/)** · [Screenshots](#product-walkthrough) · [Architecture](#architecture) · [Local setup](#local-development) · [API](#api-reference) · [Testing](#verification)
 
 ## Try it in two minutes
 
