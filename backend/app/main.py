@@ -1,7 +1,4 @@
-from base64 import b64decode
-from binascii import Error as Base64Error
 from contextlib import asynccontextmanager
-from hmac import compare_digest
 from io import BytesIO
 
 from fastapi import FastAPI, Request, UploadFile
@@ -56,7 +53,16 @@ async def lifespan(app: FastAPI):
         sample = BASE_DIR / "frontend" / "dist" / "sample.csv"
         if sample.is_file():
             with SessionLocal() as db:
-                if db.scalar(select(Dataset.id).limit(1)) is None:
+                from backend.app.models.workspace import DatasetOwnership
+
+                if (
+                    db.scalar(
+                        select(Dataset.id)
+                        .where(~Dataset.id.in_(select(DatasetOwnership.dataset_id)))
+                        .limit(1)
+                    )
+                    is None
+                ):
                     upload(
                         UploadFile(BytesIO(sample.read_bytes()), filename="sample.csv"),
                         db,
@@ -79,6 +85,9 @@ app = FastAPI(
     description=("An agentic business intelligence platform powered by Generative AI."),
     lifespan=lifespan,
     debug=False,
+    docs_url=None if settings.app_env == "production" else "/docs",
+    redoc_url=None if settings.app_env == "production" else "/redoc",
+    openapi_url=None if settings.app_env == "production" else "/openapi.json",
 )
 
 
@@ -96,30 +105,23 @@ if settings.app_env != "production":
 async def protect_workspace(request: Request, call_next):
     if settings.app_env != "production" or request.url.path == "/healthz":
         return await call_next(request)
-    try:
-        scheme, encoded = request.headers.get("authorization", "").split(" ", 1)
-        user, password = b64decode(encoded, validate=True).split(b":", 1)
-    except (ValueError, Base64Error):
-        scheme, user, password = "", b"", b""
-    expected = settings.workspace_password.get_secret_value().encode()
-    if scheme.lower() != "basic" or not (
-        compare_digest(user, b"owner") and compare_digest(password, expected)
-    ):
-        return JSONResponse(
-            {"detail": "Workspace authorization required"},
-            status_code=401,
-            headers={
-                "WWW-Authenticate": 'Basic realm="DataPilot workspace", charset="UTF-8"',
-                "Cache-Control": "no-store",
-            },
-        )
-    if (
-        request.method not in {"GET", "HEAD", "OPTIONS"}
-        and request.headers.get("x-datapilot-request") != "1"
-    ):
-        return JSONResponse(
-            {"detail": "Missing same-origin request header"}, status_code=403
-        )
+    if request.url.path.startswith("/api/") and request.method not in {
+        "GET",
+        "HEAD",
+        "OPTIONS",
+    }:
+        if request.headers.get("x-datapilot-request") != "1":
+            return JSONResponse(
+                {"detail": "Missing same-origin request header"}, status_code=403
+            )
+        try:
+            size = int(request.headers.get("content-length", "0"))
+        except ValueError:
+            return JSONResponse({"detail": "Invalid request length"}, status_code=400)
+        if size > settings.max_upload_size_bytes + 64 * 1024:
+            return JSONResponse(
+                {"detail": "Request exceeds upload limit"}, status_code=413
+            )
     response = await call_next(request)
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"

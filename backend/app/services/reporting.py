@@ -16,7 +16,7 @@ def inline(text):
     return re.sub(r"`([^`]+)`", r'<font name="Courier">\1</font>', text)
 
 
-def write_report(path, title, summary, profile):
+def write_report(path, title, summary, profile, ai_generated=True):
     styles = getSampleStyleSheet()
     body = ParagraphStyle(
         "ReportBody",
@@ -94,7 +94,11 @@ def write_report(path, title, summary, profile):
         [
             Spacer(1, 12),
             Paragraph(
-                "AI-generated analysis. Verify findings against the source dataset before making decisions.",
+                (
+                    "AI-generated analysis. Verify findings against the source dataset before making decisions."
+                    if ai_generated
+                    else "Calculated profile report. Verify findings against the source dataset before making decisions."
+                ),
                 label,
             ),
         ]

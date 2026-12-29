@@ -11,3 +11,9 @@ __all__ = [
     "QueryHistory",
     "Report",
 ]
+
+from backend.app.models.workspace import (  # noqa: F401
+    DatasetOwnership,
+    WorkspaceAccount,
+    WorkspaceSession,
+)

@@ -26,9 +26,15 @@ def generate(prompt):
     if not key:
         raise AppException("Configure GOOGLE_API_KEY first", 503)
     client = genai.Client(api_key=key)
-    response = client.models.generate_content(
-        model=settings.gemini_model, contents=prompt
-    )
+    try:
+        response = client.models.generate_content(
+            model=settings.gemini_model, contents=prompt
+        )
+    except Exception as exc:
+        raise AppException(
+            "Gemini could not complete this request. Check API availability or the configured key, then try again.",
+            502,
+        ) from exc
     if not response.text:
         raise AppException("AI returned no text", 502)
     return response.text.strip()
