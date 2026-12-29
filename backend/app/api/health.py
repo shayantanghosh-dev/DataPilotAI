@@ -26,15 +26,15 @@ logger = get_logger(__name__)
 )
 def health_check(response: Response):
 
-    postgres_status = "unavailable"
+    metadata_status = "unavailable"
     duckdb_status = "unavailable"
 
     try:
         if check_database_connection():
-            postgres_status = "healthy"
+            metadata_status = "healthy"
 
     except SQLAlchemyError:
-        logger.warning("PostgreSQL health check failed")
+        logger.warning("Metadata database health check failed")
 
     try:
         connection = duckdb.connect(":memory:")
@@ -53,7 +53,7 @@ def health_check(response: Response):
 
     overall_status = (
         "healthy"
-        if postgres_status == "healthy" and duckdb_status == "healthy"
+        if metadata_status == "healthy" and duckdb_status == "healthy"
         else "degraded"
     )
 
@@ -67,7 +67,10 @@ def health_check(response: Response):
         environment=settings.app_env,
         timestamp=datetime.now(UTC),
         databases=DatabaseHealth(
-            postgresql=postgres_status,
+            postgresql=metadata_status
+            if settings.metadata_backend == "postgresql"
+            else "unavailable",
+            sqlite=metadata_status if settings.metadata_backend == "sqlite" else None,
             duckdb=duckdb_status,
         ),
     )

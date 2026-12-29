@@ -30,3 +30,20 @@ jobs:
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
+  hosted:
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: production
+      HOSTED_UI: 'true'
+      METADATA_BACKEND: sqlite
+      WORKSPACE_PASSWORD: disposable-ci-test-password-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - run: pip install -r backend/requirements.hosted.lock.txt
+      - run: PYTHONPATH=. python scripts/verify-hosted.py

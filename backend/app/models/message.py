@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    JSON,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -41,7 +42,9 @@ class Message(Base):
 
     content: Mapped[str] = mapped_column(Text, nullable=False)
 
-    extra_data: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    extra_data: Mapped[dict[str, Any]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), default=dict
+    )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

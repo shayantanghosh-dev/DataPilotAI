@@ -40,3 +40,22 @@ Prototype, not production-ready. No authentication, tenant isolation, migrations
 
 ## Professional dashboard update
 Six workspace views: Overview, Datasets, AI Analyst, Data Quality, Query History and Reports. Includes drag-and-drop upload, dataset search, preview sorting/filtering/pagination (first 20 rows only), column completeness, numeric statistics, basic safe Markdown rendering, SQL highlighting/copy, completed workflow trace, selectable result charts (first 20 rows), conversation history and branded PDF reports. Existing PDFs are unchanged; generate new reports to use the updated format. No new frontend dependencies are required. Query history records successful queries only and durations include the AI workflow. This remains a local single-user prototype.
+
+## Protected hosted portfolio workspace
+
+Build with `Dockerfile.hosted` on Render. The deployment uses a single FastAPI instance serving
+the compiled React app and API at the same origin. Set a unique 24+ byte `WORKSPACE_PASSWORD`
+in the hosting dashboard and sign in as `owner` using HTTP Basic over HTTPS. No account sharing,
+public signup, or tenant isolation is provided. All API mutations require a same-origin request header.
+Set `GOOGLE_API_KEY` separately in the dashboard to enable Gemini analyst questions and AI PDF
+reports. Without it, the dataset views, profiles and previews still work; AI requests return a clear
+503, not a fabricated AI answer. The built-in sample data is synthetic.
+
+The hosting profile uses SQLite metadata and DuckDB together on the instance filesystem to avoid
+a separately billed database. Both are **ephemeral on Render Free**: datasets, conversation history,
+and reports can disappear on restart/deploy. Do not upload sensitive data. For durable private
+use, attach an appropriate persistent volume and configure the data paths, or retain the local
+PostgreSQL setup with a persistent volume. Do not expose this as a multi-user production service.
+The existing PostgreSQL/Docker Compose workflow remains the default for local development.
+
+Health check: `/healthz` (public minimal readiness response). All other hosted routes require authentication.

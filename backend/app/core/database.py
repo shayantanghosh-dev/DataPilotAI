@@ -1,6 +1,6 @@
 from collections.abc import Generator
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import (
     DeclarativeBase,
     Session,
@@ -9,15 +9,23 @@ from sqlalchemy.orm import (
 
 from backend.app.core.config import settings
 
-engine = create_engine(
-    settings.database_url,
-    pool_pre_ping=True,
-    pool_size=5,
-    max_overflow=10,
-    pool_timeout=10,
-    pool_recycle=1800,
-    connect_args={"connect_timeout": 5},
-)
+if settings.metadata_backend == "sqlite":
+    engine = create_engine(settings.database_url, connect_args={"timeout": 10})
+
+    @event.listens_for(engine, "connect")
+    def configure_sqlite(connection, _record):
+        connection.execute("PRAGMA foreign_keys=ON")
+        connection.execute("PRAGMA journal_mode=WAL")
+else:
+    engine = create_engine(
+        settings.database_url,
+        pool_pre_ping=True,
+        pool_size=5,
+        max_overflow=10,
+        pool_timeout=10,
+        pool_recycle=1800,
+        connect_args={"connect_timeout": 5},
+    )
 
 
 SessionLocal = sessionmaker(

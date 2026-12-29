@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    JSON,
     BigInteger,
     DateTime,
     Integer,
@@ -33,7 +34,9 @@ class Dataset(Base):
 
     column_count: Mapped[int] = mapped_column(Integer, default=0)
 
-    schema_info: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    schema_info: Mapped[dict[str, Any]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"), default=dict
+    )
 
     status: Mapped[str] = mapped_column(String(30), default="uploaded")
 

@@ -13,6 +13,7 @@ class RootResponse(BaseModel):
 
 class DatabaseHealth(BaseModel):
     postgresql: Literal["healthy", "unavailable"]
+    sqlite: Literal["healthy", "unavailable"] | None = None
     duckdb: Literal["healthy", "unavailable"]
 
 
