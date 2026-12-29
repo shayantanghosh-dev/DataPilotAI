@@ -1,56 +1,200 @@
-# DataPilot AI
+<h1 align="center">DataPilot AI</h1>
+<p align="center"><b>Agentic business intelligence · From spreadsheets to auditable decisions</b><br/>Ask business questions in natural language, inspect the generated SQL, explore data quality and share report-ready insights.</p>
+<p align="center">
+  <a href="https://datapilot-ai-e0k8.onrender.com/"><img src="https://img.shields.io/badge/Live_Demo-4F46E5?style=flat-square&logo=render&logoColor=white" alt="Live demo"/></a>
+  <a href="https://github.com/shayantanghosh-dev/DataPilotAI/actions/workflows/ci.yml"><img src="https://github.com/shayantanghosh-dev/DataPilotAI/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"/></a>
+  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python"/>
+  <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI"/>
+  <img src="https://img.shields.io/badge/Gemini-4285F4?style=flat-square&logo=googlegemini&logoColor=white" alt="Gemini"/>
+  <img src="https://img.shields.io/badge/DuckDB-FFF000?style=flat-square&logo=duckdb&logoColor=black" alt="DuckDB"/>
+  <img src="https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React"/>
+</p>
 
-Conversational business intelligence workspace with a public, isolated portfolio demo and a private local development mode. Upload CSV/XLSX, inspect data quality, ask Gemini questions, review validated DuckDB SQL and results, resume conversations, and generate PDF reports.
+![DataPilot's live overview with synthetic sales data, record counts and completeness charts](docs/screenshots/overview.jpg)
 
-## Windows setup (existing project)
-Extract this archive over the existing project root, preserving `.env` and `.venv`. Stop running servers first. From PowerShell:
+## Overview
 
-```powershell
-.\.venv\Scripts\Activate.ps1
+Business analysts often spend more time cleaning spreadsheets and writing repetitive SQL than interpreting results. DataPilot AI combines ingestion, data profiling, conversational analysis and reporting in one browser workspace. Its key engineering decision is to separate the language model from execution: Gemini proposes a query, an independent validator constrains it, DuckDB executes it, and the assistant explains the resulting rows rather than inventing metrics.
+
+**[Open the hosted demo](https://datapilot-ai-e0k8.onrender.com/)** · [Architecture](#architecture) · [Local setup](#local-development) · [API](#api-reference) · [Testing](#verification)
+
+## Try it in two minutes
+
+1. Click **Explore sample workspace** on the sign-in page; no email, shared password or API key is necessary.
+2. Inspect the six-row synthetic sales dataset. The overview reports **one missing cell, one duplicate row and 95.8% completeness**.
+3. Open AI Analyst, choose **region** and **revenue**, then select **Sum by group**. Review the actual SQL, result rows and visualizations.
+4. Open Data Quality, Query History and Reports. Generate a PDF from a successful analysis.
+5. For genuine natural-language questions, use the configured private owner workspace; the public demo runs real deterministic calculations without incurring Gemini costs.
+
+> On free hosting, the instance may take a moment to wake. Demo data may reset on restart. Upload only synthetic or non-sensitive data.
+
+## Product walkthrough
+
+| Capability | Benefit |
+|---|---|
+| **CSV / XLSX ingestion** | Import a spreadsheet, infer field types, retain duplicates and load a dataset-specific DuckDB table. |
+| **Data quality** | Inspect completeness, missing values, uniqueness, duplicates and numeric statistics. |
+| **Quick analysis** | Compute full-dataset summaries, missing values, group counts and numeric sums without an LLM. |
+| **AI Analyst** | Natural-language question → constrained SQL → calculated rows → grounded explanation; owner-only on hosted demo. |
+| **Conversations and history** | Resume previous successful analyses, inspect SQL, elapsed time and results. |
+| **Reports** | Generate and download formatted PDF reports from successful analyses. |
+| **Workspace access** | Owner sign-in, disposable registration and isolated guest workspaces with scoped datasets and session revocation. |
+
+### Live Gemini query
+
+![Actual live owner-workspace Gemini analysis, generated SQL, completed workflow stages and result table](docs/screenshots/gemini-analysis.jpg)
+
+The live test on **29 December 2026** asked: “What is the total revenue for each region, retaining duplicate records and preserving missing revenue as null? Identify the highest-revenue region.”
+
+| Region | Calculated revenue |
+|---|---:|
+| East | 130,000 |
+| West | 95,000 |
+| South | 30,000 |
+| North | NULL |
+
+All four groups matched the independently calculated sample. East was correctly identified as the highest-revenue region. The generated SQL was displayed alongside the completed generation, validation, execution and summarization stages. This is a verified synthetic-data example, not a general AI accuracy guarantee.
+
+### Data quality
+
+![Live field-level profile, completeness and numeric statistics](docs/screenshots/data-quality.jpg)
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U["React / TypeScript workspace"] --> F["FastAPI REST API"]
+    F --> A["Session and workspace scope"]
+    A --> P["Pandas ingestion / profiling"]
+    P --> D[("DuckDB dataset tables")]
+    A --> M[("PostgreSQL metadata / SQLite hosted demo")]
+    A --> Q["Quick SQL analysis"]
+    Q --> D
+    A --> L["LangGraph workflow"]
+    L --> G["Gemini: generate SELECT"]
+    G --> V["SQLGlot validation"]
+    V --> D
+    D --> S["Gemini: summarize result rows"]
+    S --> M
+    A --> R["ReportLab PDF reports"]
+    M --> R
+```
+
+### Natural-language execution contract
+
+- A LangGraph state carries the dataset ID, schema, question and recent conversation context.
+- The generation step requests a single DuckDB SELECT against the designated table.
+- SQLGlot parses and restricts statements: no arbitrary writes, joins, subqueries, CTEs or unrestricted external access. DuckDB external access is disabled and query connections are read-only.
+- Execution is bounded to 500 returned rows (with an extra row for truncation detection) and a 10-second interrupt timer.
+- Gemini receives the question, schema, recent context and up to 50 result rows for summarization; the UI exposes the SQL and trace. AI responses require human review.
+
+### Technology stack
+
+| Layer | Implementation |
+|---|---|
+| Web client | React 19, TypeScript, Vite, Chart.js |
+| Application/API | Python 3.12, FastAPI, Pydantic, Uvicorn |
+| Data pipeline | Pandas, openpyxl, DuckDB, SQLGlot |
+| GenAI | Google Gemini API, LangGraph orchestration |
+| Metadata | SQLAlchemy, PostgreSQL / SQLite in hosted demo |
+| Reporting | ReportLab |
+| Quality & delivery | pytest, Ruff, GitHub Actions, Docker, Render |
+
+## Repository layout
+
+```text
+backend/app/
+  api/          Authentication, dataset, query and report endpoints
+  agents/       LangGraph planning, execution and summarization
+  core/         Settings, database, sessions and workspace scoping
+  models/       Dataset, query, conversation, message, report, workspace
+  services/     Analytics, SQL validation, profiling and PDF generation
+backend/tests/  Configuration, health, analytics and reporting tests
+frontend/       React + TypeScript dashboard
+data/samples/   Synthetic sales.csv
+scripts/       Hosted verification scripts
+docs/screenshots/
+compose.yaml    Private local PostgreSQL stack
+Dockerfile.hosted
+```
+
+## Local development
+
+Prerequisites: Python 3.12, Node.js 22+ (hosted build uses 24), npm and a disposable PostgreSQL database. Never expose the default unauthenticated local mode to the internet.
+
+```bash
+git clone https://github.com/shayantanghosh-dev/DataPilotAI.git
+cd DataPilotAI
+python -m venv .venv
+source .venv/bin/activate # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 python -m pip install -r backend/requirements.txt
-python -m pip check
-python -m ruff check backend/ --fix
-python -m ruff format backend/
-python -m pytest backend/tests -v --cov=backend.app --cov-report=term-missing
+cp .env.example .env # Windows: Copy-Item .env.example .env
+# Set DB_PASSWORD and database host/name/user in .env.
+# Optionally set GOOGLE_API_KEY on the backend to enable Gemini.
 python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 ```
 
-In a second terminal:
+In another terminal:
 
-```powershell
+```bash
 cd frontend
-npm install
-npm run build
+npm ci
 npm run dev
 ```
 
-Open http://localhost:5173 and http://127.0.0.1:8000/docs. Upload `data/samples/sales.csv`; ask “Total revenue by region”. Expected East 130000, West 95000, South 30000, North null (duplicates retained). Select a previous conversation and generate a PDF. Set `GEMINI_MODEL` in `.env` if the default model is unavailable. Gemini receives schema, question, recent conversation text and up to 50 query result rows; use synthetic/non-sensitive data only.
+Open `http://localhost:5173`; local OpenAPI documentation: `http://localhost:8000/docs`. Upload [sales.csv](data/samples/sales.csv) to reproduce the sample.
 
-## Architecture
-React/Vite → FastAPI → PostgreSQL metadata and history + DuckDB dataset tables. LangGraph orchestrates SQL generation, validation/execution and summarization. SQLGlot enforces a restrictive single-table SELECT policy, DuckDB disables external access and uses read-only query connections. Query results are limited to 500 rows with a 10-second interrupt timer. PDF reports use ReportLab.
+### Docker
 
-## Docker local deployment
-With `.env` configured, run `docker compose up --build -d` then `docker compose logs -f backend`. Open http://localhost:8080. Docker uses a separate PostgreSQL database and persistent named volumes. `docker compose down` stops services without deleting data. Do not expose publicly: authentication and tenant isolation are not implemented.
+With a dedicated .env configured, run `docker compose up --build -d` and open `http://localhost:8080`. Inspect logs with `docker compose logs -f backend`; stop with `docker compose down` (named volumes remain). The private local stack uses PostgreSQL and named volumes.
 
-## Verification and publication
-Run `python -m pip install pip-audit`, `python -m pip_audit -r backend/requirements.txt`, and `npm audit` inside frontend. Review results rather than automatically applying breaking upgrades. Check `git status --short`, `git diff --check`, `git ls-files -- .env .venv/ data/uploads/ data/processed/ reports/`. Review staged files and repository history for secrets before publishing. Commit only after local tests and builds pass. GitHub Actions runs tests with a disposable PostgreSQL service and builds frontend.
+### Environment configuration
 
-## Limitations
-The local mode is single-user only; the hosted portfolio demo has workspace authentication and dataset scoping but is not production SaaS. There are no comprehensive migrations, cross-database atomic transactions or full adversarial SQL sandbox verification. Upload parsing is bounded but not a complete resource-isolation solution. First Excel sheet only. SQL supports a deliberately restricted subset. AI can make errors. Failed AI queries are not persisted. Existing tests use configured PostgreSQL; use a disposable database for testing. The supplied lock file is the original environment snapshot; regenerate after dependency changes. Live Gemini, Docker, frontend build and full tests must be verified locally.
+| Variable | Purpose |
+|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Local PostgreSQL settings |
+| `GOOGLE_API_KEY`, `GEMINI_MODEL` | Optional server-side Gemini configuration; default model is in `.env.example` |
+| `DUCKDB_PATH`, `MAX_UPLOAD_SIZE_MB` | Analytics storage and upload bound |
+| `FRONTEND_URL` | Local UI origin |
+| `APP_ENV=production`, `HOSTED_UI=true`, `METADATA_BACKEND=sqlite` | Same-origin disposable hosted mode |
+| `WORKSPACE_PASSWORD` | Unique owner password (24+ bytes) for hosted mode |
 
-## Professional dashboard update
-Six workspace views: Overview, Datasets, AI Analyst, Data Quality, Query History and Reports. Includes drag-and-drop upload, dataset search, preview sorting/filtering/pagination (first 20 rows only), column completeness, numeric statistics, basic safe Markdown rendering, SQL highlighting/copy, completed workflow trace, selectable result charts (first 20 rows), conversation history and branded PDF reports. Existing PDFs are unchanged; generate new reports to use the updated format. No new frontend dependencies are required. Query history records successful queries only and durations include the AI workflow. This remains a local single-user prototype.
+Never commit credentials, databases, uploads, reports or .env files.
 
-## Live portfolio demo
+## API reference
 
-[Open DataPilot AI](https://datapilot-ai-e0k8.onrender.com).
+Routes are relative to `/api/v1` unless noted.
 
-- Sign in as the owner using the private `WORKSPACE_PASSWORD` configured in Render, create a disposable demo account, or start an isolated guest workspace with synthetic sample sales data.
-- Explore datasets, calculated quality statistics, SQL-backed grouping and totals, query history, and downloadable PDF reports. Public demo workspaces run deterministic calculations; they do not consume the owner's Gemini API quota.
-- The owner workspace can use Gemini and LangGraph for natural-language analysis when `GOOGLE_API_KEY` is configured on Render. Keep keys server-side. AI output requires verification.
-- Hosted sessions expire after 12 hours, and logout revokes the session. Demo identities have salted scrypt hashes; scoped dataset ownership protects previews, queries, conversations and reports from other workspaces. Use only non-sensitive or synthetic files.
-- Free hosting uses ephemeral SQLite/DuckDB storage. Accounts, uploaded data, history and PDFs may reset on restart. Demo capacity: 40 workspaces per instance, three datasets per workspace, 1 MB / 20,000 rows / 50 columns per demo upload, 30 quick analyses and five PDF reports per dataset. This is not a durable production SaaS or a substitute for a production security audit.
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | /auth/login, /auth/signup, /auth/demo | Access a hosted workspace |
+| GET / POST | /auth/me, /auth/logout | Inspect / revoke session |
+| POST | /datasets/upload | Import CSV or Excel |
+| GET | /datasets, /datasets/{id}/profile, /datasets/{id}/preview | Scoped dataset browsing |
+| POST | /datasets/{id}/analyze | Deterministic calculations |
+| POST | /datasets/{id}/ask | Gemini query, where enabled |
+| GET | /datasets/{id}/conversations, /datasets/{id}/history | Analysis history |
+| POST / GET | /datasets/{id}/reports | Generate / list PDFs |
+| GET | /datasets/{id}/reports/{reportId} | Download scoped report |
+| DELETE | /datasets/{id} | Delete owned dataset |
+| GET | /healthz (root) | Hosted readiness |
 
-The same-origin container uses `Dockerfile.hosted` and requires a 24+ byte owner password. The local PostgreSQL/Docker Compose mode remains intended for private use. Do not expose the local unauthenticated mode to the internet.
+## Verification
 
-**Verification:** Run frontend `npm ci && npm run build`, backend analytics/reporting tests, and `scripts/verify-hosted.py` in a fresh disposable checkout with `APP_ENV=production HOSTED_UI=true METADATA_BACKEND=sqlite` and a private test password. The smoke suite verifies signup, guest entry, owner login, logout and re-login, ownership boundaries, report downloads and the synthetic sample's calculated totals. Live Gemini requires an actual API key.
+```bash
+python -m pytest backend/tests -v --cov=backend.app --cov-report=term-missing
+python -m ruff check backend/
+cd frontend && npm ci && npm run build
+```
+
+Backend CI uses a disposable PostgreSQL service; frontend CI builds the TypeScript application. The hosted CI job builds the frontend, installs `backend/requirements.hosted.lock.txt` and runs `scripts/verify-hosted.py` against SQLite with a disposable owner password. The smoke script covers signup, guest entry, owner login, re-login, session revocation, scoped access, sample totals and report downloads. Live Gemini was separately verified above; no API key is needed for deterministic tests.
+
+## Deployment and security boundaries
+
+The live Render service packages frontend and API in [Dockerfile.hosted](Dockerfile.hosted). Free-host SQLite/DuckDB storage is ephemeral; hosted sessions expire after 12 hours. Demo identities use salted scrypt hashes, with scoped previews, queries, conversations and reports. Hosted demo limits include 40 workspaces per instance, three datasets per workspace, 1 MB / 20,000 rows / 50 columns per demo upload, 30 quick analyses and five reports per dataset. Public demo users cannot spend the owner's AI quota.
+
+This is a portfolio demonstration, not a durable production SaaS or complete adversarial SQL sandbox. Upload parsing is bounded but not a complete resource-isolation solution; only the first Excel sheet is read; failed AI queries are not persisted. Production use would require migrations, durable storage, backup/recovery, stronger isolation, rate-limit and security review, and larger-scale AI quality testing.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/shayantanghosh-dev">Shayantan Ghosh</a> · Backend engineering, data systems and applied GenAI</sub></p>
