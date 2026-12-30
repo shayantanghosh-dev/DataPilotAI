@@ -1,4 +1,5 @@
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from backend.app.core.logging import get_logger
@@ -22,6 +23,20 @@ class AppException(Exception):
 
 
 def register_exception_handlers(app: FastAPI) -> None:
+
+    @app.exception_handler(RequestValidationError)
+    async def handle_validation_error(request: Request, exc: RequestValidationError):
+        # FastAPI defaults can echo raw input, including passwords.
+        return JSONResponse(
+            status_code=422,
+            content={
+                "success": False,
+                "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Check the required fields and field lengths.",
+                },
+            },
+        )
 
     @app.exception_handler(AppException)
     async def handle_app_exception(

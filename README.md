@@ -16,7 +16,7 @@
 
 Business analysts often spend more time cleaning spreadsheets and writing repetitive SQL than interpreting results. DataPilot AI combines ingestion, data profiling, conversational analysis and reporting in one browser workspace. Its key engineering decision is to separate the language model from execution: Gemini proposes a query, an independent validator constrains it, DuckDB executes it, and the assistant explains the resulting rows rather than inventing metrics.
 
-**[Open the hosted demo](https://datapilot-ai-topaz.vercel.app/)** · [Screenshots](#product-walkthrough) · [Architecture](#architecture) · [Local setup](#local-development) · [API](#api-reference) · [Testing](#verification)
+**[Open the live demo](https://datapilot-ai-topaz.vercel.app/)** · [Screenshots](#product-walkthrough) · [Architecture](#architecture) · [Local setup](#local-development) · [API](#api-reference) · [Testing](#verification) · [Deployment](#deployment-and-security-boundaries) · [Release readiness](docs/RELEASE_READINESS.md)
 
 ## Try it in two minutes
 
@@ -42,7 +42,7 @@ Business analysts often spend more time cleaning spreadsheets and writing repeti
 
 ### Live Gemini query
 
-![Actual live owner-workspace Gemini analysis, generated SQL, completed workflow stages and result table](docs/screenshots/gemini-analysis.jpg)
+[![Actual live owner-workspace Gemini analysis, generated SQL, completed workflow stages and result table](docs/screenshots/gemini-analysis.jpg)](docs/screenshots/gemini-analysis.jpg)
 
 The live test on **29 December 2026** asked: “What is the total revenue for each region, retaining duplicate records and preserving missing revenue as null? Identify the highest-revenue region.”
 
@@ -57,7 +57,7 @@ All four groups matched the independently calculated sample. East was correctly 
 
 ### Data quality
 
-![Live field-level profile, completeness and numeric statistics](docs/screenshots/data-quality.jpg)
+[![Live field-level profile, completeness and numeric statistics](docs/screenshots/data-quality.jpg)](docs/screenshots/data-quality.jpg)
 
 ## Architecture
 
@@ -120,7 +120,7 @@ Dockerfile.hosted
 
 ## Local development
 
-Prerequisites: Python 3.12, Node.js 22+ (hosted build uses 24), npm and a disposable PostgreSQL database. Never expose the default unauthenticated local mode to the internet.
+Prerequisites: Python 3.12, Node.js 22 or 24 (24 recommended for hosted builds), npm and a disposable PostgreSQL database. Never expose the default unauthenticated local mode to the internet.
 
 ```bash
 git clone https://github.com/shayantanghosh-dev/DataPilotAI.git
@@ -170,10 +170,10 @@ Routes are relative to `/api/v1` unless noted.
 | POST | /auth/login, /auth/signup, /auth/demo | Access a hosted workspace |
 | GET / POST | /auth/me, /auth/logout | Inspect / revoke session |
 | POST | /datasets/upload | Import CSV or Excel |
-| GET | /datasets, /datasets/{id}/profile, /datasets/{id}/preview | Scoped dataset browsing |
+| GET | /datasets, /datasets/{id}, /datasets/{id}/profile, /datasets/{id}/preview | Scoped dataset browsing |
 | POST | /datasets/{id}/analyze | Deterministic calculations |
 | POST | /datasets/{id}/ask | Gemini query, where enabled |
-| GET | /datasets/{id}/conversations, /datasets/{id}/history | Analysis history |
+| GET | /datasets/{id}/conversations, /datasets/{id}/conversations/{cid}, /datasets/{id}/history | Analysis history |
 | POST / GET | /datasets/{id}/reports | Generate / list PDFs |
 | GET | /datasets/{id}/reports/{reportId} | Download scoped report |
 | DELETE | /datasets/{id} | Delete owned dataset |
@@ -187,11 +187,11 @@ python -m ruff check backend/
 cd frontend && npm ci && npm run build
 ```
 
-Backend CI uses a disposable PostgreSQL service; frontend CI builds the TypeScript application. The hosted CI job builds the frontend, installs `backend/requirements.hosted.lock.txt` and runs `scripts/verify-hosted.py` against SQLite with a disposable owner password. The smoke script covers signup, guest entry, owner login, re-login, session revocation, scoped access, sample totals and report downloads. Live Gemini was separately verified above; no API key is needed for deterministic tests.
+Backend CI uses a disposable PostgreSQL service; frontend CI builds the TypeScript application. The hosted CI job builds the frontend, installs `backend/requirements.hosted.lock.txt` and runs `scripts/verify-hosted.py` against SQLite with a disposable owner password. The smoke script covers signup, guest entry, owner login, re-login, session revocation, scoped access, sample totals and report downloads. Live Gemini was separately verified above; no API key is needed for deterministic tests. The hosted smoke checks request correlation, redacted validation and API throttling. [CI runs](https://github.com/shayantanghosh-dev/DataPilotAI/actions/workflows/ci.yml) · See the [20-control release readiness checklist](docs/RELEASE_READINESS.md) for security, testing, observability, operational limits and recovery procedures.
 
 ## Deployment and security boundaries
 
-Vercel serves the React/Vite frontend from `frontend/` and forwards same-origin API requests through [frontend/vercel.json](frontend/vercel.json) to the Render FastAPI service. The original [Render entry point](https://datapilot-ai-e0k8.onrender.com/) remains a fallback, and [Dockerfile.hosted](Dockerfile.hosted) packages both frontend and API. Free-host SQLite/DuckDB storage is ephemeral; hosted sessions expire after 12 hours. Demo identities use salted scrypt hashes, with scoped previews, queries, conversations and reports. Hosted demo limits include 40 workspaces per instance, three datasets per workspace, 1 MB / 20,000 rows / 50 columns per demo upload, 30 quick analyses and five reports per dataset. Public demo users cannot spend the owner's AI quota.
+Vercel serves the React/Vite frontend from `frontend/` and forwards same-origin API requests through [frontend/vercel.json](frontend/vercel.json) to the Render FastAPI service. The original [Render entry point](https://datapilot-ai-e0k8.onrender.com/) remains a fallback, and [Dockerfile.hosted](Dockerfile.hosted) packages both frontend and API. Free-host SQLite/DuckDB storage is ephemeral; hosted sessions expire after 12 hours. Demo identities use salted scrypt hashes, with scoped previews, queries, conversations and reports. Hosted demo limits include 40 workspaces per instance, three datasets per workspace, 1 MB / 20,000 rows / 50 columns per demo upload, 30 quick analyses and five reports per dataset. Public demo users cannot spend the owner's AI quota. Hosted API requests are bounded to 180/minute per client in addition to login and signup limits; these limits are process-local. API request logs record a generated correlation ID, matched route template, status and duration without request payloads or query strings. Validation errors do not echo submitted passwords. The separate weekly Python dependency audit checks the hosted lockfile; review its latest results before release.
 
 This is a portfolio demonstration, not a durable production SaaS or complete adversarial SQL sandbox. Upload parsing is bounded but not a complete resource-isolation solution; only the first Excel sheet is read; failed AI queries are not persisted. Production use would require migrations, durable storage, backup/recovery, stronger isolation, rate-limit and security review, and larger-scale AI quality testing.
 

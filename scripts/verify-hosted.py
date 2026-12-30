@@ -7,9 +7,13 @@ from backend.app.main import app
 headers = {"X-DataPilot-Request": "1"}
 password = settings.workspace_password.get_secret_value()
 with TestClient(app, base_url="https://testserver") as owner:
-    assert owner.get("/healthz").status_code == 200
+    health = owner.get("/healthz")
+    assert health.status_code == 200 and health.headers.get("x-request-id")
     assert owner.get("/").status_code == 200
     assert owner.get("/api/v1/datasets").status_code == 401
+    invalid = owner.post("/api/v1/auth/login", headers=headers, json={"username": "owner", "password": "sensitive-test-marker" * 12})
+    assert invalid.status_code == 422 and "sensitive-test-marker" not in invalid.text
+    assert invalid.headers.get("x-request-id") and invalid.headers.get("cache-control") == "no-store"
     assert owner.post("/api/v1/auth/login", json={"username": "owner", "password": password}).status_code == 403
     assert owner.post("/api/v1/auth/login", headers=headers, json={"username": "owner", "password": "wrong"}).status_code == 401
     assert owner.post("/api/v1/auth/login", headers=headers, json={"username": "owner", "password": password}).status_code == 200
@@ -43,3 +47,11 @@ with TestClient(app, base_url="https://testserver") as owner:
         assert guest.post("/api/v1/auth/login", headers=headers, json={"username":"tester","password":"this-is-a-demo-only-password"}).status_code == 200
         assert guest.get("/api/v1/datasets").json()[0]["id"] == ident
     print("PASS: public entry, login, signup, guest, CSRF, isolation, analytics, PDF, upload, delete, logout and re-login")
+
+# Exercise a bounded general limit without touching any data.
+with TestClient(app, base_url="https://testserver") as limited:
+    for _ in range(181):
+        last = limited.get("/api/v1/auth/me")
+    assert last.status_code == 429 and last.headers["Retry-After"] == "60"
+    assert limited.get("/healthz").status_code == 200
+print("PASS: request correlation, redacted validation and API throttling")

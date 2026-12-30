@@ -1,5 +1,7 @@
 from contextlib import asynccontextmanager
 from io import BytesIO
+from time import monotonic
+from uuid import uuid4
 
 from fastapi import FastAPI, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,12 +18,14 @@ from backend.app.core.database import (
     init_db,
 )
 from backend.app.core.exceptions import (
+    AppException,
     register_exception_handlers,
 )
 from backend.app.core.logging import (
     configure_logging,
     get_logger,
 )
+from backend.app.core.workspaces import rate_limit
 from backend.app.schemas.health import RootResponse
 
 configure_logging()
@@ -103,31 +107,69 @@ if settings.app_env != "production":
 
 @app.middleware("http")
 async def protect_workspace(request: Request, call_next):
-    if settings.app_env != "production" or request.url.path == "/healthz":
-        return await call_next(request)
-    if request.url.path.startswith("/api/") and request.method not in {
-        "GET",
-        "HEAD",
-        "OPTIONS",
-    }:
+    request_id = uuid4().hex
+    started = monotonic()
+    api_request = request.url.path.startswith("/api/")
+    status = 500
+    try:
+        if settings.app_env == "production" and api_request:
+            try:
+                rate_limit(request, "api", 180)
+            except AppException:
+                response = JSONResponse(
+                    {
+                        "success": False,
+                        "error": {
+                            "code": "RATE_LIMITED",
+                            "message": "Too many requests. Please try again in a minute.",
+                        },
+                    },
+                    status_code=429,
+                    headers={"Retry-After": "60"},
+                )
+            else:
+                response = await validate_hosted_request(request, call_next)
+        else:
+            response = await call_next(request)
+        status = response.status_code
+        response.headers["X-Request-ID"] = request_id
+        if settings.app_env == "production" and request.url.path != "/healthz":
+            response.headers["Cache-Control"] = "no-store"
+            response.headers["X-Content-Type-Options"] = "nosniff"
+            response.headers["Referrer-Policy"] = "no-referrer"
+            response.headers["X-Frame-Options"] = "DENY"
+        return response
+    finally:
+        if api_request:
+            # Log the matched route template only, never request bodies, tokens or query strings.
+            route = getattr(request.scope.get("route"), "path", "unmatched")
+            logger.info(
+                "request_id=%s method=%s route=%s status=%s duration_ms=%.1f",
+                request_id,
+                request.method,
+                route,
+                status,
+                (monotonic() - started) * 1000,
+            )
+
+
+async def validate_hosted_request(request: Request, call_next):
+    if request.method not in {"GET", "HEAD", "OPTIONS"}:
         if request.headers.get("x-datapilot-request") != "1":
             return JSONResponse(
                 {"detail": "Missing same-origin request header"}, status_code=403
             )
         try:
             size = int(request.headers.get("content-length", "0"))
+            if size < 0:
+                raise ValueError()
         except ValueError:
             return JSONResponse({"detail": "Invalid request length"}, status_code=400)
         if size > settings.max_upload_size_bytes + 64 * 1024:
             return JSONResponse(
                 {"detail": "Request exceeds upload limit"}, status_code=413
             )
-    response = await call_next(request)
-    response.headers["Cache-Control"] = "no-store"
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["Referrer-Policy"] = "no-referrer"
-    response.headers["X-Frame-Options"] = "DENY"
-    return response
+    return await call_next(request)
 
 
 @app.get("/healthz", include_in_schema=False)
