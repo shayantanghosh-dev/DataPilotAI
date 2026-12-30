@@ -61,7 +61,8 @@ def main(run):
         crash=[]
         page.on("pageerror",lambda error:crash.append(str(error)[:180]))
         try: run(page)
-        except Exception as e: record("journey","FAIL",error=str(e).split("Call log:")[0][:320])
+        except Exception as e:
+            record("journey","FAIL",error=str(e).split("Call log:")[0][:320],visible_problem=page.locator(".alert.error,.connection-note,.boot-state").all_text_contents()[:2])
         if crash: record("Uncaught browser exceptions","FAIL",count=len(crash),messages=crash[:5])
         else: record("Uncaught browser exceptions","PASS")
         context.close()
@@ -103,7 +104,7 @@ def run(page):
         heading(page,"Dataset overview")
     data=b"region,revenue,quantity\nEast,100,2\nWest,75,1\nEast,125,2\nNorth,,3\n"
     page.locator('input[type=file]').set_input_files({"name":"qa-fixture.csv","mimeType":"text/csv","buffer":data})
-    expect(page.get_by_text("Dataset imported successfully.",exact=True)).to_be_visible(timeout=120000)
+    expect(page.locator(".alert.success")).to_contain_text("Dataset imported successfully.",timeout=45000)
     expect(page.get_by_text("qa-fixture",exact=False).first).to_be_visible()
     record("Upload synthetic CSV","PASS")
     nav=page.get_by_role("navigation",name="Workspace navigation")
@@ -130,7 +131,7 @@ def run(page):
     expect(page.get_by_text("Total revenue by region",exact=False).first).to_be_visible()
     view("Reports")
     page.get_by_role("button",name=re.compile("Generate PDF")).click()
-    expect(page.get_by_text("Report generated.",exact=True)).to_be_visible(timeout=120000)
+    expect(page.locator(".alert.success")).to_contain_text("Report generated.",timeout=45000)
     def pdf():
         link=page.get_by_role("link",name=re.compile("Download")).first
         response=page.request.get(BASE+link.get_attribute("href"),timeout=120000)
@@ -142,7 +143,7 @@ def run(page):
     expect(page.locator(".heading p")).to_contain_text("qa-fixture")
     page.once("dialog",lambda d:d.accept())
     button(page,"Delete dataset").click()
-    expect(page.get_by_text("Dataset deleted.",exact=True)).to_be_visible(timeout=120000)
+    expect(page.locator(".alert.success")).to_contain_text("Dataset deleted.",timeout=45000)
     record("Delete only QA dataset","PASS")
     button(page,"Sign out").click()
     heading(page,"Welcome back")
