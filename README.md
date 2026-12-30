@@ -20,13 +20,13 @@ Business analysts often spend more time cleaning spreadsheets and writing repeti
 
 ## Try it in two minutes
 
-1. Choose **Create account** to register a disposable workspace with a unique demo password, or **Explore sample workspace** for credential-free access. No email, shared password or API key is necessary.
+1. Choose **Create an account** beneath the sign-in form to register a disposable workspace with a unique demo password, or **Explore sample workspace** for credential-free access. No email, shared password or API key is necessary.
 2. Inspect the six-row synthetic sales dataset. The overview reports **one missing cell, one duplicate row and 95.8% completeness**.
 3. Open AI Analyst, choose **region** and **revenue**, then select **Sum by group**. Review the actual SQL, result rows and visualizations.
 4. Open Data Quality, Query History and Reports. Generate a PDF from a successful analysis.
 5. For genuine natural-language questions, use the configured private owner workspace; the public demo runs real deterministic calculations without incurring Gemini costs.
 
-> The Vercel-hosted interface loads independently of the Render API. The free API can still take time to wake up; the sign-in screen indicates connection status. Accounts and demo data can reset on sleep or redeploy. Upload only synthetic or non-sensitive data.
+> The Vercel-hosted interface loads independently of the Render API. The free API can still take time to wake up; the sign-in screen indicates connection status and automatically retries the initial session connection a limited number of times. It does not run background keep-alive checks. Accounts and demo data can reset on sleep or redeploy. Upload only synthetic or non-sensitive data.
 
 ## Product walkthrough
 
