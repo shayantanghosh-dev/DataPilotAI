@@ -33,3 +33,22 @@ def test_changed_checksum_fails_closed(tmp_path):
         c.execute(text("update schema_migrations set checksum='changed'"))
     with pytest.raises(RuntimeError, match="checksum mismatch"):
         migrate(engine)
+
+
+def test_sqlite_backup_restore(tmp_path):
+    import sqlite3
+
+    source = tmp_path / "source.db"
+    restored = tmp_path / "restored.db"
+    engine = create_engine(f"sqlite:///{source}")
+    migrate(engine)
+    with engine.begin() as c:
+        c.execute(text("insert into workspace_accounts values ('recovery-fixture', 'hash-fixture')"))
+    engine.dispose()
+    with sqlite3.connect(source) as origin, sqlite3.connect(restored) as destination:
+        origin.backup(destination)
+    restored_engine = create_engine(f"sqlite:///{restored}")
+    migrate(restored_engine)
+    with restored_engine.connect() as c:
+        assert c.execute(text("select username from workspace_accounts")).scalar_one() == "recovery-fixture"
+        assert c.execute(text("select count(*) from schema_migrations")).scalar_one() == 1

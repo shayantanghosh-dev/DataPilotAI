@@ -9,3 +9,5 @@
 
 /* Small-screen reflow and keyboard-visible navigation. */
 :focus-visible{outline:3px solid #4338ca;outline-offset:3px}.sidebar :focus-visible{outline-color:#c7d2fe}.scroll{max-width:100%;min-width:0}.scroll:focus-visible{outline-offset:-3px}.auth-shell>*,.sectionhead>*,.heading>*,.panel,.message{min-width:0}.message,.report,.heading h1{overflow-wrap:anywhere}@media(max-width:480px){.auth-shell{grid-template-columns:minmax(0,1fr)}.sidebar nav{gap:4px}.sidebar .nav{min-height:44px;flex:1 1 125px}.workspace>header{height:auto;min-height:60px;flex-wrap:wrap;gap:8px;padding-block:10px}.header-actions{flex-wrap:wrap}.tabletools{flex-wrap:wrap}.composer{flex-wrap:wrap}.composer textarea{min-width:0;width:100%}.auth-submit,.demo-button{min-height:44px}}
+/* WCAG text contrast on dashboard surfaces and selected dataset cards. */
+.workspace .eyebrow,.metricicon{color:#3730a3}.heading p,footer{color:#475569}.dataset small{color:#d1daeb}
