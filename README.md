@@ -197,6 +197,11 @@ Vercel serves the React/Vite frontend from `frontend/` and forwards same-origin 
 
 This is a portfolio demonstration, not a durable production SaaS or complete adversarial SQL sandbox. Upload parsing is bounded but not a complete resource-isolation solution; only the first Excel sheet is read; failed AI queries are not persisted. Production use still requires a reviewed migration rollout, durable storage, coordinated backup/recovery, stronger isolation, rate-limit and security review, and larger-scale AI quality testing.
 
+
+### Live end-to-end verification
+
+The [live E2E workflow](https://github.com/shayantanghosh-dev/DataPilotAI/actions/workflows/live-e2e.yml) checks synthetic CSV import, data preview, data quality, deterministic SQL analysis, history, PDF download, dataset deletion and logout across 1440, 768, 390 and 320 px. [Previous live registration and sign-in](https://github.com/shayantanghosh-dev/DataPilotAI/actions/runs/52750354525) confirmed both account paths; its initial upload assertion was interrupted by initialization. Registration is opt-in on manual runs; owner-only Gemini is outside this public-demo suite.
+
 ---
 
 <p align="center"><sub>Built by <a href="https://github.com/shayantanghosh-dev">Shayantan Ghosh</a> · Backend engineering, data systems and applied GenAI</sub></p>
