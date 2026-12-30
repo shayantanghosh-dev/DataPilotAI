@@ -21,9 +21,7 @@ def migrate(engine: Engine) -> None:
                 "CREATE TABLE IF NOT EXISTS schema_migrations "
                 "(version VARCHAR(4) PRIMARY KEY, checksum VARCHAR(64) NOT NULL)"
             ))
-            applied = dict(connection.execute(text(
-                "SELECT version, checksum FROM schema_migrations"
-            )).tuples())
+            applied = {version: checksum for version, checksum in connection.execute(text("SELECT version, checksum FROM schema_migrations"))}
             known = {p.name.split("_")[0] for p in files}
             if set(applied) - known:
                 raise RuntimeError("Database schema is newer than this application")
