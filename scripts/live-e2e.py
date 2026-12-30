@@ -103,7 +103,11 @@ def run(page):
         page.get_by_role("button",name=re.compile("Explore sample workspace")).click()
         heading(page,"Dataset overview")
     data=b"region,revenue,quantity\nEast,100,2\nWest,75,1\nEast,125,2\nNorth,,3\n"
-    page.locator('input[type=file]').set_input_files({"name":"qa-fixture.csv","mimeType":"text/csv","buffer":data})
+    upload = page.get_by_role("button",name=re.compile("Upload dataset"))
+    expect(upload).to_be_enabled(timeout=120000)
+    with page.expect_file_chooser(timeout=25000) as chooser:
+        upload.click()
+    chooser.value.set_files({"name":"qa-fixture.csv","mimeType":"text/csv","buffer":data})
     expect(page.locator(".alert.success")).to_contain_text("Dataset imported successfully.",timeout=45000)
     expect(page.get_by_text("qa-fixture",exact=False).first).to_be_visible()
     record("Upload synthetic CSV","PASS")
