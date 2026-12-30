@@ -16,7 +16,7 @@ jobs:
       DB_PASSWORD: ci-password
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with: {python-version: '3.12'}
       - run: pip install -r backend/requirements.txt
       - run: python -m pytest backend/tests --cov=backend.app
@@ -39,7 +39,7 @@ jobs:
       WORKSPACE_PASSWORD: disposable-ci-test-password-only
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with: {python-version: '3.12'}
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
