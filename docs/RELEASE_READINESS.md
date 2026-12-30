@@ -12,7 +12,7 @@ Audit scope: 30 December 2026. This is an engineering portfolio release with syn
 | Error handling | Structured application errors, redacted validation, bounded upload response and generic internal errors. |
 | Automated testing | 21 local non-PostgreSQL tests and expanded isolated hosted smoke passed; PostgreSQL-dependent suite runs in CI. |
 | Secret management | Server-side Gemini and owner secrets configured in hosting; no secrets in frontend. Rotate on exposure; audit provider settings separately. |
-| Dependency scanning | Weekly pip-audit workflow for hosted lockfile and Dependabot updates added; fresh advisory results must be reviewed. |
+| Dependency scanning | Weekly pip-audit workflow for hosted lockfile and Dependabot updates added. [Current audit finding](#open-dependency-advisory) remains a production-readiness blocker. |
 | Database migrations | SQLAlchemy create_all initializes schema; versioned migration history is not implemented. Do not treat initialization as an upgrade tool. |
 | Deployment pipeline | GitHub Actions build/test + Vercel static client / Render API; verify both deployment revisions after changes. |
 | Application monitoring | GET /healthz checks metadata connection; Render logs and status. Durable alerting/SLOs not configured here. |
@@ -32,3 +32,7 @@ Audit scope: 30 December 2026. This is an engineering portfolio release with syn
 3. Deploy the reviewed revision; smoke test anonymous access, sign-in, ownership boundaries, invalid inputs and mobile navigation with synthetic data only. Never stress-test a free public deployment.
 4. Check provider logs, error frequency and response latency. On regression, restore the previous compatible deployment, verify health and test the critical journey again. Data/schema rollback must be separately planned and validated.
 5. Track outstanding controls as release blockers for real production use; do not claim independent review, zero vulnerabilities, availability SLOs or tested disaster recovery without evidence.
+
+## Open dependency advisory
+
+The automated scan on 30 December 2026 reported Pillow 13.0.0 (transitive PDF dependency), CVE-2026-137940. The [maintainer advisory](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9) identifies 13.1.0 as patched, but a patched PyPI release could not be verified. Application reporting uses text and tables and does not call ImageMath directly; this is not proof of absence of exploitability. The audit remains enabled and the finding is not suppressed. Track the upgrade, both lockfiles, the clean audit and report regression tests in [issue #11](https://github.com/shayantanghosh-dev/DataPilotAI/issues/11). Do not treat this portfolio deployment as approved for production use.
