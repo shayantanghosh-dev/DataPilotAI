@@ -181,6 +181,8 @@ Routes are relative to `/api/v1` unless noted.
 
 ## Verification
 
+[Browser verification runs](https://github.com/shayantanghosh-dev/DataPilotAI/actions/workflows/browser-verification.yml) cover four viewport sizes, keyboard entry, accessible controls and sample data analysis. Versioned, checksummed SQLite/PostgreSQL migrations and synthetic performance/restore tests are described in [release readiness](docs/RELEASE_READINESS.md).
+
 ```bash
 python -m pytest backend/tests -v --cov=backend.app --cov-report=term-missing
 python -m ruff check backend/

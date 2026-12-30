@@ -67,7 +67,9 @@ def init_db() -> None:
     # Import models to register their metadata.
     import backend.app.models  # noqa: F401
 
-    Base.metadata.create_all(bind=engine)
+    from backend.app.migrations.runner import migrate
+
+    migrate(engine)
 
 
 def close_database() -> None:
