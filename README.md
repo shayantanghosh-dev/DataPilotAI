@@ -1,7 +1,7 @@
 <h1 align="center">DataPilot AI</h1>
 <p align="center"><b>Agentic business intelligence · From spreadsheets to auditable decisions</b><br/>Ask business questions in natural language, inspect the generated SQL, explore data quality and share report-ready insights.</p>
 <p align="center">
-  <a href="https://datapilot-ai-e0k8.onrender.com/"><img src="https://img.shields.io/badge/Live_Demo-4F46E5?style=flat-square&logo=render&logoColor=white" alt="Live demo"/></a>
+  <a href="https://datapilot-ai-topaz.vercel.app/"><img src="https://img.shields.io/badge/Live_Demo-4F46E5?style=flat-square&logo=vercel&logoColor=white" alt="Live demo"/></a>
   <a href="https://github.com/shayantanghosh-dev/DataPilotAI/actions/workflows/ci.yml"><img src="https://github.com/shayantanghosh-dev/DataPilotAI/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"/></a>
   <a href="https://docs.python.org/3/"><img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python"/></a>
   <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI"/></a>
@@ -16,17 +16,17 @@
 
 Business analysts often spend more time cleaning spreadsheets and writing repetitive SQL than interpreting results. DataPilot AI combines ingestion, data profiling, conversational analysis and reporting in one browser workspace. Its key engineering decision is to separate the language model from execution: Gemini proposes a query, an independent validator constrains it, DuckDB executes it, and the assistant explains the resulting rows rather than inventing metrics.
 
-**[Open the hosted demo](https://datapilot-ai-e0k8.onrender.com/)** · [Screenshots](#product-walkthrough) · [Architecture](#architecture) · [Local setup](#local-development) · [API](#api-reference) · [Testing](#verification)
+**[Open the hosted demo](https://datapilot-ai-topaz.vercel.app/)** · [Screenshots](#product-walkthrough) · [Architecture](#architecture) · [Local setup](#local-development) · [API](#api-reference) · [Testing](#verification)
 
 ## Try it in two minutes
 
-1. Click **Explore sample workspace** on the sign-in page; no email, shared password or API key is necessary.
+1. Choose **Create account** to register a disposable workspace with a unique demo password, or **Explore sample workspace** for credential-free access. No email, shared password or API key is necessary.
 2. Inspect the six-row synthetic sales dataset. The overview reports **one missing cell, one duplicate row and 95.8% completeness**.
 3. Open AI Analyst, choose **region** and **revenue**, then select **Sum by group**. Review the actual SQL, result rows and visualizations.
 4. Open Data Quality, Query History and Reports. Generate a PDF from a successful analysis.
 5. For genuine natural-language questions, use the configured private owner workspace; the public demo runs real deterministic calculations without incurring Gemini costs.
 
-> On free hosting, the instance may take a moment to wake. Demo data may reset on restart. Upload only synthetic or non-sensitive data.
+> The Vercel-hosted interface loads independently of the Render API. The free API can still take time to wake up; the sign-in screen indicates connection status. Accounts and demo data can reset on sleep or redeploy. Upload only synthetic or non-sensitive data.
 
 ## Product walkthrough
 
@@ -98,7 +98,7 @@ flowchart LR
 | GenAI | Google Gemini API, LangGraph orchestration |
 | Metadata | SQLAlchemy, PostgreSQL / SQLite in hosted demo |
 | Reporting | ReportLab |
-| Quality & delivery | pytest, Ruff, GitHub Actions, Docker, Render |
+| Quality & delivery | pytest, Ruff, GitHub Actions, Docker, Vercel, Render |
 
 ## Repository layout
 
@@ -191,7 +191,7 @@ Backend CI uses a disposable PostgreSQL service; frontend CI builds the TypeScri
 
 ## Deployment and security boundaries
 
-The live Render service packages frontend and API in [Dockerfile.hosted](Dockerfile.hosted). Free-host SQLite/DuckDB storage is ephemeral; hosted sessions expire after 12 hours. Demo identities use salted scrypt hashes, with scoped previews, queries, conversations and reports. Hosted demo limits include 40 workspaces per instance, three datasets per workspace, 1 MB / 20,000 rows / 50 columns per demo upload, 30 quick analyses and five reports per dataset. Public demo users cannot spend the owner's AI quota.
+Vercel serves the React/Vite frontend from `frontend/` and forwards same-origin API requests through [frontend/vercel.json](frontend/vercel.json) to the Render FastAPI service. The original [Render entry point](https://datapilot-ai-e0k8.onrender.com/) remains a fallback, and [Dockerfile.hosted](Dockerfile.hosted) packages both frontend and API. Free-host SQLite/DuckDB storage is ephemeral; hosted sessions expire after 12 hours. Demo identities use salted scrypt hashes, with scoped previews, queries, conversations and reports. Hosted demo limits include 40 workspaces per instance, three datasets per workspace, 1 MB / 20,000 rows / 50 columns per demo upload, 30 quick analyses and five reports per dataset. Public demo users cannot spend the owner's AI quota.
 
 This is a portfolio demonstration, not a durable production SaaS or complete adversarial SQL sandbox. Upload parsing is bounded but not a complete resource-isolation solution; only the first Excel sheet is read; failed AI queries are not persisted. Production use would require migrations, durable storage, backup/recovery, stronger isolation, rate-limit and security review, and larger-scale AI quality testing.
 
