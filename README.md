@@ -200,7 +200,7 @@ This is a portfolio demonstration, not a durable production SaaS or complete adv
 
 ### Live end-to-end verification
 
-The [live E2E workflow](https://github.com/shayantanghosh-dev/DataPilotAI/actions/workflows/live-e2e.yml) checks synthetic CSV import, data preview, data quality, deterministic SQL analysis, history, PDF download, dataset deletion and logout across 1440, 768, 390 and 320 px. [Previous live registration and sign-in](https://github.com/shayantanghosh-dev/DataPilotAI/actions/runs/52750354525) confirmed both account paths; its initial upload assertion was interrupted by initialization. Registration is opt-in on manual runs; owner-only Gemini is outside this public-demo suite.
+The [live E2E workflow](https://github.com/shayantanghosh-dev/DataPilotAI/actions/workflows/live-e2e.yml) recorded [47 passing checks, zero failures](https://github.com/shayantanghosh-dev/DataPilotAI/actions/runs/52795003316) for the public sample workspace: synthetic CSV import, data preview search, data quality, deterministic SQL analysis, query history, PDF download, dataset deletion and logout across 1440, 768, 390 and 320 px. An [earlier live registration run](https://github.com/shayantanghosh-dev/DataPilotAI/actions/runs/52750354525) also confirmed signup and registered-account sign-in. The upload check now waits for workspace initialization. Registration is opt-in on manual runs; owner-only Gemini is outside this public-demo suite.
 
 ---
 
